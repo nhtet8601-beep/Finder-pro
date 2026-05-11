@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Finder Pro V7.6 - Video Edition</title>
+    
+    <link rel="icon" href="https://img.icons8.com/fluent/48/000000/star--v1.png" type="image/png">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/vanilla-tilt/1.7.0/vanilla-tilt.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --neon-accent: #bf77ff; 
+            --neon-glow: #8b5cf6;
+            --glass: rgba(10, 5, 20, 0.6);
+            --text-main: #ffffff;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        body { 
+            font-family: 'Plus Jakarta Sans', sans-serif; 
+            height: 100vh; display: flex; justify-content: center; align-items: center; 
+            color: var(--text-main); overflow: hidden; background: #000;
+        }
+
+        /* --- Full Screen Video Background --- */
+        #bg-video {
+            position: fixed;
+            right: 0; bottom: 0;
+            min-width: 100%; min-height: 100%;
+            z-index: -2;
+            object-fit: cover;
+        }
+
+        /* ဗီဒီယိုပေါ်မှာ စာသားကြည်အောင် အမှောင်လွှာအုပ်ခြင်း */
+        .overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.4);
+            z-index: -1;
+        }
+
+        .container { 
+            width: 95%; max-width: 420px; 
+            background: var(--glass); backdrop-filter: blur(25px);
+            border-radius: 40px; padding: 45px 35px; 
+            border: 1px solid rgba(191, 119, 255, 0.2); 
+            box-shadow: 0 25px 50px rgba(0,0,0,0.7);
+            position: relative; z-index: 10; text-align: center;
+        }
+
+        h1#title { 
+            font-size: 34px; font-weight: 800; letter-spacing: -1.5px;
+            background: linear-gradient(to bottom, #ffffff, var(--neon-accent)); 
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; 
+            margin-bottom: 35px; 
+        }
+
+        .glass-panel { 
+            background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.08); 
+            border-radius: 20px; padding: 25px; margin-bottom: 25px; cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .glass-panel:hover { background: rgba(255, 255, 255, 0.07); border-color: var(--neon-accent); }
+
+        input[type="text"] { 
+            width: 100%; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.1); 
+            border-radius: 15px; padding: 18px; color: #fff; outline: none; margin-bottom: 20px; 
+            font-size: 16px; text-align: center; transition: 0.3s;
+        }
+        input[type="text"]:focus { border-color: var(--neon-accent); background: rgba(0,0,0,0.7); }
+
+        .btn-scan { 
+            width: 100%; background: linear-gradient(135deg, var(--neon-accent), var(--neon-glow)); 
+            color: #ffffff; border: none; border-radius: 15px; padding: 18px; 
+            font-weight: 800; cursor: pointer; letter-spacing: 1.5px;
+            box-shadow: 0 10px 20px rgba(139, 92, 246, 0.3);
+        }
+
+        .result-panel { 
+            background: rgba(139, 92, 246, 0.15); border: 1px solid var(--neon-accent); 
+            border-radius: 25px; padding: 25px; display: flex; 
+            justify-content: space-between; align-items: center; margin-top: 30px; 
+            cursor: pointer; animation: zoomIn 0.3s ease;
+        }
+        @keyframes zoomIn { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
+
+        .res-val { font-size: 48px; font-weight: 900; color: var(--neon-accent); }
+        
+        #loader { display: none; margin: 15px auto; width: 40px; height: 40px; border: 3px solid rgba(191, 119, 255, 0.1); border-radius: 50%; border-top-color: var(--neon-accent); animation: spin 1s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+        .not-found { animation: shake 0.3s ease-in-out; }
+    </style>
+</head>
+<body>
+
+    <video autoplay muted loop playsinline id="bg-video">
+        <source src="bg-video.mp4" type="video/mp4">
+    </video>
+    <div class="overlay"></div>
+
+    <div class="container" id="mainCard" data-tilt data-tilt-max="5">
+        <h1 id="title">Finder Pro</h1>
+
+        <div id="uploadSection">
+            <div class="glass-panel" onclick="document.getElementById('fileInput').click()">
+                <span style="font-size: 10px; font-weight: 800; color: var(--neon-accent); letter-spacing: 2px;">SECURE DATABASE</span>
+                <div id="fileStatus" style="font-weight: 600; font-size: 15px; margin-top:8px;">Link Spreadsheet</div>
+                <input type="file" id="fileInput" accept=".xls, .xlsx" style="display:none">
+            </div>
+            <div id="loader"></div>
+        </div>
+
+        <div id="searchUI" style="display:none">
+            <input type="text" id="searchInput" placeholder="Enter ID to Scan..." onkeypress="if(event.keyCode===13) decode()">
+            <button class="btn-scan" onclick="decode()">EXECUTE SCAN</button>
+            
+            <div id="result" style="display:none;">
+                <div class="result-panel" onclick="copyData()">
+                    <div style="text-align: left;">
+                        <span id="resName" style="font-size: 16px; font-weight:700;">---</span>
+                        <span style="display:block; font-size: 10px; color: var(--neon-accent); font-weight: 800; margin-top: 5px;">VERIFIED ID ✓</span>
+                    </div>
+                    <div class="res-val" id="resValue">00</div>
+                </div>
+                <p id="copyMsg" style="font-size: 10px; color: var(--neon-accent); margin-top: 15px; font-weight: 800; opacity: 0; transition: 0.3s;">COPIED TO CLIPBOARD</p>
+            </div>
+        </div>
+    </div>
+
+<script>
+    let db = [];
+    const audio = new (window.AudioContext || window.webkitAudioContext)();
+    function beep(f, d) { try { const o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = f; g.gain.value = 0.05; o.connect(g); g.connect(audio.destination); o.start(); o.stop(audio.currentTime + d); } catch(e){} }
+
+    document.getElementById('fileInput').onchange = function(e) {
+        document.querySelector('.glass-panel').style.display = "none";
+        document.getElementById('loader').style.display = "block";
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+            setTimeout(() => {
+                const data = new Uint8Array(ev.target.result);
+                const wb = XLSX.read(data, {type: 'array'});
+                db = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {header: 1});
+                document.getElementById('loader').style.display = "none";
+                document.getElementById('searchUI').style.display = "block";
+                beep(800, 0.1);
+            }, 800);
+        };
+        reader.readAsArrayBuffer(e.target.files[0]);
+    };
+
+    function decode() {
+        const val = document.getElementById('searchInput').value.trim().toLowerCase();
+        const found = db.find(r => r.some(c => String(c).toLowerCase().includes(val)));
+        const card = document.getElementById('mainCard');
+        if (found && val) {
+            document.getElementById('result').style.display = "block";
+            document.getElementById('resName').innerText = found[2] || found[0];
+            document.getElementById('resValue').innerText = found[4] || 0;
+            beep(1000, 0.1);
+        } else {
+            document.getElementById('result').style.display = "none";
+            card.classList.add('not-found');
+            beep(150, 0.2);
+            setTimeout(() => card.classList.remove('not-found'), 300);
+        }
+    }
+
+    function copyData() {
+        navigator.clipboard.writeText(document.getElementById('resValue').innerText).then(() => {
+            const msg = document.getElementById('copyMsg');
+            msg.style.opacity = "1";
+            beep(1200, 0.05);
+            setTimeout(() => msg.style.opacity = "0", 2000);
+        });
+    }
+
+    VanillaTilt.init(document.querySelector(".container"));
+</script>
+</body>
+</html>
